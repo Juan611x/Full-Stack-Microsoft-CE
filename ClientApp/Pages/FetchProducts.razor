@@ -1,0 +1,70 @@
+﻿@page "/fetchproducts"
+@using ClientApp.Services
+@inject ClientApp.Services.ProductService ProductService
+@inject ILogger<FetchProducts> Logger
+
+<h3>Product List</h3>
+
+@if (isLoading)
+{
+    <p>Loading...</p>
+}
+else if (!string.IsNullOrEmpty(errorMessage))
+{
+    <p class="text-danger">@errorMessage</p>
+}
+else if (products?.Length > 0)
+{
+    <ul>
+        @foreach (var product in products)
+        {
+            <li>@product.Name - $@product.Price - @product.Category.Name</li>
+        }
+    </ul>
+}
+else
+{
+    <p>No products available.</p>
+}
+
+@code {
+    private Product[] products = Array.Empty<Product>();
+    private bool isLoading;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadProductsAsync();
+    }
+
+    private async Task LoadProductsAsync(bool forceRefresh = false)
+    {
+        isLoading = true;
+        errorMessage = null;
+
+        try
+        {
+            products = await ProductService.GetProductsAsync(forceRefresh);
+        }
+        catch (HttpRequestException ex)
+        {
+            Logger.LogError(ex, "Network error while fetching products.");
+            errorMessage = "Network error contacting the server.";
+        }
+        catch (System.Text.Json.JsonException ex)
+        {
+            Logger.LogError(ex, "Invalid JSON received from products API.");
+            errorMessage = "Received malformed data from the server.";
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Unexpected error while loading products.");
+            errorMessage = "An unexpected error occurred.";
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+}

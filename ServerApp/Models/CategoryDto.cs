@@ -1,0 +1,3 @@
+﻿namespace ServerApp.Models;
+
+public sealed record CategoryDto(int Id, string Name);
